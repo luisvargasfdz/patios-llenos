@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: patios_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: patios_llenos
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./patios-llenos-backend
+      dockerfile: Dockerfile
+    container_name: patios_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./patios-llenos-backend/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/patios_llenos?options=-c%20client_encoding%3DUTF8
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./patios-llenos-backend/uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./patios-llenos-frontend
+      dockerfile: Dockerfile
+    container_name: patios_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  postgres_data:

@@ -1,0 +1,48 @@
+# ── Python / Backend ──────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.so
+.venv/
+venv/
+env/
+
+# Alembic
+# (mantener alembic/versions/ en git)
+
+# Uploads y archivos generados
+patios-llenos-backend/uploads/
+patios-llenos-backend/*.log
+
+# Env secrets
+patios-llenos-backend/.env
+patios-llenos-backend/.env.*
+!patios-llenos-backend/.env.example
+
+# ── Node / Frontend ───────────────────────────────────────────────────────────
+node_modules/
+patios-llenos-frontend/dist/
+patios-llenos-frontend/.env
+patios-llenos-frontend/.env.*
+!patios-llenos-frontend/.env.example
+
+# Vite cache
+patios-llenos-frontend/.vite/
+
+# ── General ───────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/settings.json
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# No ignorar docker-compose.yml pero sí overrides locales
+docker-compose.override.yml
