@@ -21,7 +21,7 @@ services:
 
   backend:
     build:
-      context: ./patios-llenos-backend
+      context: ./backend
       dockerfile: Dockerfile
     container_name: patios_backend
     restart: unless-stopped
@@ -29,17 +29,17 @@ services:
       db:
         condition: service_healthy
     env_file:
-      - ./patios-llenos-backend/.env
+      - ./backend/.env
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/patios_llenos?options=-c%20client_encoding%3DUTF8
     ports:
       - "8000:8000"
     volumes:
-      - ./patios-llenos-backend/uploads:/app/uploads
+      - ./backend/uploads:/app/uploads
 
   frontend:
     build:
-      context: ./patios-llenos-frontend
+      context: ./frontend
       dockerfile: Dockerfile
     container_name: patios_frontend
     restart: unless-stopped
