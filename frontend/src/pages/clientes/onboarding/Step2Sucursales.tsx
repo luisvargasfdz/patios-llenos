@@ -26,6 +26,15 @@ interface Props {
   onPrev: () => void
 }
 
+const ESTADOS_MX = [
+  "Aguascalientes", "Baja California", "Baja California Sur", "Campeche",
+  "Chiapas", "Chihuahua", "Ciudad de México", "Coahuila", "Colima", "Durango",
+  "Estado de México", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco",
+  "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla",
+  "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora",
+  "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas",
+]
+
 const inputCls = (hasError = false) =>
   cn(
     "w-full rounded-md border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
@@ -196,7 +205,12 @@ export default function Step2Sucursales({ clienteId, onNext, onPrev }: Props) {
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">Estado</label>
-              <input {...register("estado")} placeholder="Nuevo León" className={inputCls()} />
+              <select {...register("estado")} className={cn(inputCls(), "cursor-pointer")}>
+                <option value="">Seleccionar...</option>
+                {ESTADOS_MX.map((e) => (
+                  <option key={e} value={e}>{e}</option>
+                ))}
+              </select>
             </div>
           </div>
 

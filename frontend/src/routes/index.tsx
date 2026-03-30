@@ -7,6 +7,7 @@ import ClientesList from "@/pages/clientes/ClientesList"
 import ClienteDetail from "@/pages/clientes/ClienteDetail"
 import OnboardingWizard from "@/pages/clientes/onboarding/OnboardingWizard"
 import UsuariosList from "@/pages/usuarios/UsuariosList"
+import PublicOnboardingPage from "@/pages/onboarding/PublicOnboardingPage"
 
 function ProtectedRoute({ roles }: { roles?: string[] }) {
   const { user, isLoading, isAuthenticated } = useAuth()
@@ -21,6 +22,7 @@ export default function AppRoutes() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/onboarding" element={<PublicOnboardingPage />} />
 
         {/* Rutas protegidas con layout */}
         <Route element={<ProtectedRoute />}>

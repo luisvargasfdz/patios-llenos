@@ -31,6 +31,13 @@ class DatosFiscales(Base):
     regimen_fiscal: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     codigo_postal_fiscal: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
     cedula_fiscal_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    curp: Mapped[Optional[str]] = mapped_column(String(18), nullable=True)
+    fecha_inicio_operaciones: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    estado_padron: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    domicilio_calle: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    domicilio_colonia: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    domicilio_municipio: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    domicilio_estado: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

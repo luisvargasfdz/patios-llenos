@@ -26,6 +26,13 @@ export interface OnboardingData {
   razon_social: string
   regimen_fiscal: string
   codigo_postal_fiscal: string
+  curp: string
+  fecha_inicio_operaciones: string
+  estado_padron: string
+  domicilio_calle: string
+  domicilio_colonia: string
+  domicilio_municipio: string
+  domicilio_estado: string
   // Step 4
   concepto_facturacion: string
   email_facturacion: string
@@ -52,9 +59,15 @@ export default function OnboardingWizard() {
     },
   })
 
+  const actualizarCliente = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Parameters<typeof clientesApi.crear>[0] }) =>
+      clientesApi.actualizarDatosGenerales(id, payload),
+    onSuccess: () => setStep(1),
+  })
+
   const handleStep1 = (values: Partial<OnboardingData>) => {
     setData((d) => ({ ...d, ...values }))
-    crearCliente.mutate({
+    const payload = {
       nombre_comercial: values.nombre_comercial!,
       notas: values.notas || undefined,
       datos_fiscales: {
@@ -62,8 +75,20 @@ export default function OnboardingWizard() {
         razon_social: values.razon_social!,
         regimen_fiscal: values.regimen_fiscal || undefined,
         codigo_postal_fiscal: values.codigo_postal_fiscal || undefined,
+        curp: values.curp || undefined,
+        fecha_inicio_operaciones: values.fecha_inicio_operaciones || undefined,
+        estado_padron: values.estado_padron || undefined,
+        domicilio_calle: values.domicilio_calle || undefined,
+        domicilio_colonia: values.domicilio_colonia || undefined,
+        domicilio_municipio: values.domicilio_municipio || undefined,
+        domicilio_estado: values.domicilio_estado || undefined,
       },
-    })
+    }
+    if (clienteId) {
+      actualizarCliente.mutate({ id: clienteId, payload })
+    } else {
+      crearCliente.mutate(payload)
+    }
   }
 
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1))
@@ -118,8 +143,13 @@ export default function OnboardingWizard() {
           <Step1DatosGenerales
             defaultValues={data}
             onNext={handleStep1}
-            isLoading={crearCliente.isPending}
-            error={crearCliente.error?.message}
+            isLoading={crearCliente.isPending || actualizarCliente.isPending}
+            error={
+              (crearCliente.error as any)?.response?.data?.detail ||
+              crearCliente.error?.message ||
+              (actualizarCliente.error as any)?.response?.data?.detail ||
+              actualizarCliente.error?.message
+            }
           />
         )}
         {step === 1 && clienteId && (

@@ -34,6 +34,7 @@ class Cliente(Base):
     nombre_comercial: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     notas: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    origen: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

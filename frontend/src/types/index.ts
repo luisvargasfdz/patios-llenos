@@ -41,6 +41,13 @@ export interface DatosFiscales {
   regimen_fiscal: string | null
   codigo_postal_fiscal: string | null
   cedula_fiscal_url: string | null
+  curp: string | null
+  fecha_inicio_operaciones: string | null
+  estado_padron: string | null
+  domicilio_calle: string | null
+  domicilio_colonia: string | null
+  domicilio_municipio: string | null
+  domicilio_estado: string | null
   created_at: string
   updated_at: string
 }

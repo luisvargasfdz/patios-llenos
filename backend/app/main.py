@@ -1,10 +1,17 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from app.config import settings
-from app.routers import auth, usuarios, clientes, sucursales, agentes, catalogos, documentos
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s: %(name)s — %(message)s",
+)
+from app.routers import auth, usuarios, clientes, sucursales, agentes, catalogos, documentos, invitaciones, onboarding
 
 app = FastAPI(
     title="Patios Llenos API",
@@ -29,7 +36,9 @@ app.include_router(clientes.router,   prefix="/api/v1/clientes",   tags=["Client
 app.include_router(sucursales.router, prefix="/api/v1/sucursales", tags=["Sucursales"])
 app.include_router(agentes.router,    prefix="/api/v1/agentes",    tags=["Agentes"])
 app.include_router(catalogos.router,  prefix="/api/v1/catalogos",  tags=["Catálogos"])
-app.include_router(documentos.router, prefix="/api/v1/documentos", tags=["Documentos"])
+app.include_router(documentos.router,    prefix="/api/v1/documentos",   tags=["Documentos"])
+app.include_router(invitaciones.router, prefix="/api/v1/invitaciones", tags=["Invitaciones"])
+app.include_router(onboarding.router,   prefix="/api/v1/onboarding",   tags=["Onboarding Público"])
 
 
 @app.get("/", tags=["Health"])

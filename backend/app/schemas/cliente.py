@@ -27,6 +27,7 @@ class ClienteRead(BaseModel):
     nombre_comercial: str
     activo: bool
     notas: Optional[str] = None
+    origen: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     created_by: Optional[uuid.UUID] = None

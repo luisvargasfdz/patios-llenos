@@ -1,5 +1,7 @@
 import uuid
-from fastapi import APIRouter, Depends, status
+from typing import Optional
+from fastapi import APIRouter, Depends, File, UploadFile, status, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
@@ -10,11 +12,44 @@ from app.schemas.cliente import ClienteCreate, ClienteUpdate, ClienteRead, Clien
 from app.schemas.config_facturacion import ConfigFacturacionCreate, ConfigFacturacionRead
 from app.schemas.common import PaginatedResponse, MessageResponse
 from app.services import cliente_service
+from app.services import pdf_extractor
 
 router = APIRouter()
 
 
-@router.get("/", response_model=PaginatedResponse[ClienteRead])
+class ConstanciaAnalisisResponse(BaseModel):
+    rfc: Optional[str] = None
+    razon_social: Optional[str] = None
+    regimen_fiscal: Optional[str] = None
+    codigo_postal_fiscal: Optional[str] = None
+    curp: Optional[str] = None
+    fecha_inicio_operaciones: Optional[str] = None
+    estado_padron: Optional[str] = None
+    domicilio_calle: Optional[str] = None
+    domicilio_colonia: Optional[str] = None
+    domicilio_municipio: Optional[str] = None
+    domicilio_estado: Optional[str] = None
+    actividades_economicas: list[str] = []
+    obligaciones: list[str] = []
+    texto_crudo: Optional[str] = None
+
+
+@router.post("/analizar-constancia", response_model=ConstanciaAnalisisResponse)
+async def analizar_constancia(
+    archivo: UploadFile = File(...),
+    _: Usuario = require_role("admin", "capturista"),
+):
+    if archivo.content_type != "application/pdf":
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Solo se aceptan archivos PDF",
+        )
+    contenido = await archivo.read()
+    datos = pdf_extractor.extraer_datos_constancia(contenido)
+    return ConstanciaAnalisisResponse(**datos)
+
+
+@router.get("/", response_model=PaginatedResponse[ClienteReadFull])
 def listar_clientes(
     page: int = 1,
     size: int = 20,
@@ -54,6 +89,24 @@ def actualizar_cliente(
     db: Session = Depends(get_db),
 ):
     cliente = cliente_service.actualizar_cliente(cliente_id, data, db, current_user.id)
+    return ClienteRead.model_validate(cliente)
+
+
+@router.put("/{cliente_id}/datos-generales", response_model=ClienteRead)
+def actualizar_datos_generales(
+    cliente_id: uuid.UUID,
+    data: ClienteCreate,
+    current_user: Usuario = require_role("admin", "capturista"),
+    db: Session = Depends(get_db),
+):
+    cliente = cliente_service.actualizar_datos_generales(
+        cliente_id,
+        nombre_comercial=data.nombre_comercial,
+        notas=data.notas,
+        datos_fiscales_data=data.datos_fiscales.model_dump(exclude_none=True),
+        db=db,
+        usuario_id=current_user.id,
+    )
     return ClienteRead.model_validate(cliente)
 
 

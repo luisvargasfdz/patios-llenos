@@ -11,7 +11,12 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.cliente import ClienteRead, ClienteReadFull
 
 
-def crear_cliente(data: ClienteCreate, db: Session, usuario_id: uuid.UUID) -> Cliente:
+def crear_cliente(
+    data: ClienteCreate,
+    db: Session,
+    usuario_id: uuid.UUID | None = None,
+    origen: str | None = None,
+) -> Cliente:
     """Crea cliente + datos_fiscales + config_facturacion en una sola transacción."""
 
     # Verificar RFC único
@@ -28,6 +33,7 @@ def crear_cliente(data: ClienteCreate, db: Session, usuario_id: uuid.UUID) -> Cl
     cliente = Cliente(
         nombre_comercial=data.nombre_comercial,
         notas=data.notas,
+        origen=origen,
         created_by=usuario_id,
         updated_by=usuario_id,
     )
@@ -60,7 +66,7 @@ def listar_clientes(
     size: int = 20,
     busqueda: str | None = None,
     activo: bool | None = None,
-) -> PaginatedResponse[ClienteRead]:
+) -> PaginatedResponse[ClienteReadFull]:
     query = select(Cliente)
 
     if activo is not None:
@@ -80,7 +86,7 @@ def listar_clientes(
     ).scalars().all()
 
     return PaginatedResponse(
-        items=[ClienteRead.model_validate(c) for c in items],
+        items=[ClienteReadFull.model_validate(c) for c in items],
         total=total_count,
         page=page,
         size=size,
@@ -109,6 +115,48 @@ def actualizar_cliente(
     for field, value in update_data.items():
         setattr(cliente, field, value)
     cliente.updated_by = usuario_id
+    db.commit()
+    db.refresh(cliente)
+    return cliente
+
+
+def actualizar_datos_generales(
+    cliente_id: uuid.UUID,
+    nombre_comercial: str,
+    notas: str | None,
+    datos_fiscales_data: dict,
+    db: Session,
+    usuario_id: uuid.UUID | None = None,
+) -> Cliente:
+    """Actualiza datos generales + datos fiscales. Usado cuando el wizard regresa al paso 1."""
+    cliente = obtener_cliente(cliente_id, db)
+
+    # Actualizar campos del cliente
+    cliente.nombre_comercial = nombre_comercial
+    cliente.notas = notas
+    if usuario_id:
+        cliente.updated_by = usuario_id
+
+    # Actualizar datos fiscales
+    df = db.execute(
+        select(DatosFiscales).where(DatosFiscales.cliente_id == cliente_id)
+    ).scalar_one_or_none()
+
+    if df:
+        nuevo_rfc = datos_fiscales_data.get("rfc", df.rfc)
+        # Verificar RFC único solo si cambió
+        if nuevo_rfc != df.rfc:
+            existente = db.execute(
+                select(DatosFiscales).where(DatosFiscales.rfc == nuevo_rfc)
+            ).scalar_one_or_none()
+            if existente:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Ya existe un cliente con el RFC '{nuevo_rfc}'",
+                )
+        for field, value in datos_fiscales_data.items():
+            setattr(df, field, value)
+
     db.commit()
     db.refresh(cliente)
     return cliente

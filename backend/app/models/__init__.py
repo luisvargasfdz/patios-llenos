@@ -14,6 +14,11 @@ from app.models.costo_adicional import CostoAdicional
 from app.models.documento import Documento
 from app.models.catalogo_llanta import CatalogoLlanta
 from app.models.servicio import Servicio
+from app.models.invitacion_onboarding import InvitacionOnboarding
+from app.models.importacion_log import ImportacionLog
+from app.models.catalogo_file_bronze import CatalogoFileBronze
+from app.models.catalogo_file_silver import CatalogoFileSilver
+from app.models.catalogo_file_gold import CatalogoFileGold
 
 __all__ = [
     "Usuario",
@@ -32,4 +37,9 @@ __all__ = [
     "Documento",
     "CatalogoLlanta",
     "Servicio",
+    "InvitacionOnboarding",
+    "ImportacionLog",
+    "CatalogoFileBronze",
+    "CatalogoFileSilver",
+    "CatalogoFileGold",
 ]

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
 
-from sqlalchemy import String, Boolean, Integer, DateTime, Numeric, ForeignKey, func
+from sqlalchemy import String, Boolean, Integer, DateTime, Numeric, ForeignKey, func, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -23,6 +23,8 @@ class CatalogoLlanta(Base):
     cliente_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("cliente.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    # Campo Gold: descripción limpia (marca + modelo del producto)
+    descripcion: Mapped[Optional[str]] = mapped_column(Text, nullable=True, index=True)
     codigo_interno: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
     codigo_barras: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
     marca: Mapped[str] = mapped_column(String(100), nullable=False, index=True)

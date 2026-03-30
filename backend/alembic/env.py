@@ -30,8 +30,13 @@ import app.models.opcion_pago       # noqa: F401
 import app.models.promocion         # noqa: F401
 import app.models.costo_adicional   # noqa: F401
 import app.models.documento         # noqa: F401
-import app.models.catalogo_llanta   # noqa: F401
-import app.models.servicio          # noqa: F401
+import app.models.catalogo_llanta              # noqa: F401
+import app.models.servicio                    # noqa: F401
+import app.models.invitacion_onboarding       # noqa: F401
+import app.models.importacion_log             # noqa: F401
+import app.models.catalogo_file_bronze        # noqa: F401
+import app.models.catalogo_file_silver        # noqa: F401
+import app.models.catalogo_file_gold          # noqa: F401
 
 target_metadata = Base.metadata
 

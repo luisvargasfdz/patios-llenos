@@ -11,6 +11,13 @@ class DatosFiscalesCreate(BaseModel):
     regimen_fiscal: Optional[str] = None
     codigo_postal_fiscal: Optional[str] = None
     cedula_fiscal_url: Optional[str] = None
+    curp: Optional[str] = None
+    fecha_inicio_operaciones: Optional[str] = None
+    estado_padron: Optional[str] = None
+    domicilio_calle: Optional[str] = None
+    domicilio_colonia: Optional[str] = None
+    domicilio_municipio: Optional[str] = None
+    domicilio_estado: Optional[str] = None
 
     @field_validator("rfc")
     @classmethod
@@ -31,6 +38,13 @@ class DatosFiscalesUpdate(BaseModel):
     regimen_fiscal: Optional[str] = None
     codigo_postal_fiscal: Optional[str] = None
     cedula_fiscal_url: Optional[str] = None
+    curp: Optional[str] = None
+    fecha_inicio_operaciones: Optional[str] = None
+    estado_padron: Optional[str] = None
+    domicilio_calle: Optional[str] = None
+    domicilio_colonia: Optional[str] = None
+    domicilio_municipio: Optional[str] = None
+    domicilio_estado: Optional[str] = None
 
     @field_validator("rfc")
     @classmethod
@@ -50,5 +64,12 @@ class DatosFiscalesRead(BaseModel):
     regimen_fiscal: Optional[str] = None
     codigo_postal_fiscal: Optional[str] = None
     cedula_fiscal_url: Optional[str] = None
+    curp: Optional[str] = None
+    fecha_inicio_operaciones: Optional[str] = None
+    estado_padron: Optional[str] = None
+    domicilio_calle: Optional[str] = None
+    domicilio_colonia: Optional[str] = None
+    domicilio_municipio: Optional[str] = None
+    domicilio_estado: Optional[str] = None
     created_at: datetime
     updated_at: datetime
