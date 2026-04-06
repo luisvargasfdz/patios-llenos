@@ -6,6 +6,23 @@ export default {
     extend: {
       colors: {
         // Paleta Patios Llenos
+        'pl-red': '#cc0000',
+        'pl-red-hover': '#aa0000',
+        'pl-gold': '#eec900',
+        'pl-black': '#0d0d0d',
+        'pl-dark': '#1a1a1a',
+        'pl-gray': {
+          50: '#f8f8f8',
+          100: '#f0f0f0',
+          200: '#e5e5e5',
+          300: '#d4d4d4',
+          400: '#a3a3a3',
+          500: '#737373',
+          600: '#525252',
+          700: '#404040',
+          800: '#262626',
+          900: '#171717',
+        },
         primary: {
           DEFAULT: "#FACC15",
           50: "#FEFCE8",

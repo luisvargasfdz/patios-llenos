@@ -48,7 +48,7 @@ export interface ClienteCreatePayload {
 }
 
 export const clientesApi = {
-  listar: (params?: { page?: number; size?: number; busqueda?: string; activo?: boolean }) =>
+  listar: (params?: { page?: number; size?: number; busqueda?: string; activo?: boolean; plan_ids?: string[] }) =>
     api.get<PaginatedResponse<ClienteCompleto>>("/clientes", { params }).then((r) => r.data),
 
   crear: (data: ClienteCreatePayload) =>

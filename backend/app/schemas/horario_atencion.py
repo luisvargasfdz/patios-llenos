@@ -8,6 +8,8 @@ class HorarioAtencionCreate(BaseModel):
     dia_semana: int
     hora_apertura: Optional[time] = None
     hora_cierre: Optional[time] = None
+    hora_inicio_descanso: Optional[time] = None
+    hora_fin_descanso: Optional[time] = None
     cerrado: bool = False
     es_dia_festivo: bool = False
     notas: Optional[str] = None
@@ -32,6 +34,8 @@ class HorarioAtencionRead(BaseModel):
     dia_semana: int
     hora_apertura: Optional[time] = None
     hora_cierre: Optional[time] = None
+    hora_inicio_descanso: Optional[time] = None
+    hora_fin_descanso: Optional[time] = None
     cerrado: bool
     es_dia_festivo: bool
     notas: Optional[str] = None

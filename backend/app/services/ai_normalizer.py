@@ -36,9 +36,6 @@ class FileSchema:
     col_medida: Optional[str]          # Nombre de columna para medida (puede ser None si viene embebida)
     col_existencias: Optional[str]     # Nombre de columna para existencias/stock
     col_precio: Any                    # str | list[str] | None — una o múltiples columnas de precio
-    col_ancho: Optional[str] = None    # Para archivos con medida fragmentada (ANCHO)
-    col_alto: Optional[str] = None     # Para archivos con medida fragmentada (ALTO/PERFIL)
-    col_rin: Optional[str] = None      # Para archivos con medida fragmentada (RIN/ARO)
     sheets_type: str = "unica"         # "unica" | "sucursales" | "categorias"
     notas: str = ""                    # Observaciones adicionales de la IA
 
@@ -151,10 +148,6 @@ Algunos archivos tienen varios precios. Identificar TODOS:
 - PRECIO_1, PRECIO_2, etc.
 Listarlos en col_precio como array: ["CONTADO", "6MSI", "12MSI"]
 
-### MEDIDA FRAGMENTADA:
-Si la medida viene en columnas separadas (ANCHO, ALTO/PERFIL, RIN/ARO), marcar:
-col_ancho, col_alto, col_rin
-
 ### MÚLTIPLES HOJAS (sheets_type):
 - "sucursales": ALMACEN 1, ALMACEN 2... → cada hoja es ubicación independiente
 - "categorias": CARRO, CAMIONETA, CAMION → cada hoja es tipo de vehículo
@@ -176,9 +169,6 @@ Responde ÚNICAMENTE con JSON:
   "col_medida": "<nombre columna>" o null,
   "col_existencias": "<nombre columna>" o null,
   "col_precio": "<nombre columna>" o ["col1", "col2"] si hay múltiples,
-  "col_ancho": "<nombre>" o null,
-  "col_alto": "<nombre>" o null,
-  "col_rin": "<nombre>" o null,
   "sheets_type": "unica" | "sucursales" | "categorias",
   "notas": "<filas a ignorar, productos mixtos, observaciones>"
 }"""
@@ -204,9 +194,6 @@ Responde ÚNICAMENTE con JSON:
             col_medida      = data.get("col_medida"),
             col_existencias = data.get("col_existencias"),
             col_precio      = data.get("col_precio"),
-            col_ancho       = data.get("col_ancho"),
-            col_alto        = data.get("col_alto"),
-            col_rin         = data.get("col_rin"),
             sheets_type     = data.get("sheets_type", "unica"),
             notas           = data.get("notas", ""),
         )

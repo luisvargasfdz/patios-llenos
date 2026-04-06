@@ -1,14 +1,14 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, delete, func
 
 from app.core.dependencies import get_db, get_current_user, require_role
 from app.models.usuario import Usuario
 from app.models.sucursal import Sucursal
-from app.models.direccion import Direccion
 from app.models.horario_atencion import HorarioAtencion
 from app.schemas.sucursal import SucursalCreate, SucursalUpdate, SucursalRead, SucursalReadFull
+from app.schemas.horario_atencion import HorarioAtencionCreate, HorarioAtencionRead
 from app.schemas.common import PaginatedResponse, MessageResponse
 
 router = APIRouter()
@@ -29,11 +29,10 @@ def listar_sucursales(
     _: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    query = select(Sucursal).where(Sucursal.activo == True)
+    query = select(Sucursal).where(Sucursal.activo.is_(True))
     if cliente_id:
         query = query.where(Sucursal.cliente_id == cliente_id)
-    total_items = db.execute(query).scalars().all()
-    total = len(total_items)
+    total = db.execute(select(func.count()).select_from(query.subquery())).scalar_one()
     offset = (page - 1) * size
     items = db.execute(query.order_by(Sucursal.nombre_sucursal).offset(offset).limit(size)).scalars().all()
     return PaginatedResponse(
@@ -51,20 +50,13 @@ def crear_sucursal(
 ):
     sucursal = Sucursal(
         cliente_id=cliente_id,
-        nombre_sucursal=data.nombre_sucursal,
-        es_matriz=data.es_matriz,
-        notas=data.notas,
+        **data.model_dump(exclude={"horarios"}, exclude_none=True),
     )
     db.add(sucursal)
     db.flush()
 
-    if data.direccion:
-        direccion = Direccion(sucursal_id=sucursal.id, **data.direccion.model_dump(exclude_none=True))
-        db.add(direccion)
-
     for h in data.horarios:
-        horario = HorarioAtencion(sucursal_id=sucursal.id, **h.model_dump(exclude_none=True))
-        db.add(horario)
+        db.add(HorarioAtencion(sucursal_id=sucursal.id, **h.model_dump(exclude_none=True)))
 
     db.commit()
     db.refresh(sucursal)
@@ -93,6 +85,31 @@ def actualizar_sucursal(
     db.commit()
     db.refresh(sucursal)
     return SucursalRead.model_validate(sucursal)
+
+
+@router.put("/{sucursal_id}/horarios", response_model=list[HorarioAtencionRead])
+def actualizar_horarios(
+    sucursal_id: uuid.UUID,
+    horarios: list[HorarioAtencionCreate],
+    _: Usuario = require_role("admin", "capturista"),
+    db: Session = Depends(get_db),
+):
+    _get_sucursal(sucursal_id, db)
+    db.execute(
+        delete(HorarioAtencion).where(
+            HorarioAtencion.sucursal_id == sucursal_id,
+            HorarioAtencion.es_dia_festivo.is_(False),
+        )
+    )
+    new_horarios = []
+    for h in horarios:
+        obj = HorarioAtencion(sucursal_id=sucursal_id, **h.model_dump(exclude_none=True))
+        db.add(obj)
+        new_horarios.append(obj)
+    db.commit()
+    for obj in new_horarios:
+        db.refresh(obj)
+    return [HorarioAtencionRead.model_validate(obj) for obj in new_horarios]
 
 
 @router.delete("/{sucursal_id}", response_model=MessageResponse)

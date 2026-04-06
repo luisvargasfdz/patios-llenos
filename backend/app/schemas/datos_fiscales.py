@@ -32,6 +32,24 @@ class DatosFiscalesCreate(BaseModel):
         return v
 
 
+class DatosFiscalesUpdateInput(BaseModel):
+    """Schema leniente para el endpoint de edición. No re-valida formato de RFC
+    (el RFC ya fue validado en la creación; la unicidad se comprueba en el servicio)."""
+
+    rfc: str
+    razon_social: str
+    regimen_fiscal: Optional[str] = None
+    codigo_postal_fiscal: Optional[str] = None
+    cedula_fiscal_url: Optional[str] = None
+    curp: Optional[str] = None
+    fecha_inicio_operaciones: Optional[str] = None
+    estado_padron: Optional[str] = None
+    domicilio_calle: Optional[str] = None
+    domicilio_colonia: Optional[str] = None
+    domicilio_municipio: Optional[str] = None
+    domicilio_estado: Optional[str] = None
+
+
 class DatosFiscalesUpdate(BaseModel):
     rfc: Optional[str] = None
     razon_social: Optional[str] = None

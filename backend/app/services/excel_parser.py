@@ -23,7 +23,7 @@ import uuid
 import logging
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import openpyxl
 from fastapi import HTTPException, status
@@ -40,7 +40,7 @@ from app.models.servicio import Servicio
 from app.schemas.catalogo_llanta import CatalogImportResult
 from app.schemas.servicio import ServicioImportResult
 from app.schemas.importacion import ImportacionIniciadaResponse
-from app.services.tire_regex import normalizar_medida, construir_medida_desde_columnas
+from app.services.tire_regex import normalizar_medida
 from app.services import ai_normalizer
 from app.services.ai_normalizer import FileSchema, TokenUsage
 
@@ -210,7 +210,12 @@ def _convertir_hojas_a_dicts(
 ) -> dict[str, list[dict[str, Any]]]:
     """
     Convierte hojas (list-of-lists) a list-of-dicts usando schema.header_row.
+    Si sheets_type == "unica", solo procesa la primera hoja.
     """
+    if schema.sheets_type == "unica":
+        primera = next(iter(hojas.items()), None)
+        hojas = {primera[0]: primera[1]} if primera else {}
+
     resultado = {}
     for nombre_hoja, filas in hojas.items():
         header_row = schema.header_row
@@ -441,20 +446,204 @@ def reprocesar_desde_bronze(
         _marcar_error(log, db, str(e))
 
 
+def _extraer_columnas_disponibles(filas: list[list[Any]]) -> list[str]:
+    """
+    Detecta la fila de cabecera en las primeras 10 filas y retorna
+    los nombres de columnas para mostrar al humano en el modal.
+    Fallback: retorna ["col_0", "col_1", ...] si no hay cabecera clara.
+    """
+    for fila in filas[:10]:
+        textos = [str(v).strip() for v in fila if v is not None and str(v).strip()]
+        if len(textos) >= 2:
+            return [
+                str(v).strip() if v is not None and str(v).strip() else f"col_{j}"
+                for j, v in enumerate(fila)
+            ]
+    if filas:
+        return [f"col_{j}" for j in range(len(filas[0]))]
+    return []
+
+
+def leer_bronze_y_detectar_schema(
+    ruta: Path,
+    cliente_id: uuid.UUID,
+    importacion_id: uuid.UUID,
+    schema_guardado: Optional[FileSchema],
+    db: Session,
+) -> tuple[FileSchema, list[str], bool, list[list[Any]]]:
+    """
+    Paso 1 del flujo v3:
+      - Lee el archivo → guarda Bronze
+      - Si schema_guardado existe → lo usa directamente (sin GPT)
+      - Si no → llama a GPT para detectarlo
+      - Guarda schema_detectado en importacion_log.schema_detectado
+      - Cambia estado a "schema_pendiente"
+
+    Retorna: (schema, columnas_disponibles, es_nuevo, filas_preview)
+      filas_preview: primeras 12 filas de la primera hoja para mostrar en el modal
+    """
+    log: ImportacionLog = db.get(ImportacionLog, importacion_id)
+    if not log:
+        raise ValueError(f"ImportacionLog {importacion_id} no encontrado")
+
+    try:
+        hojas = _leer_todas_las_hojas(ruta)
+        if not hojas:
+            _marcar_error(log, db, "El archivo está vacío o no tiene datos reconocibles")
+            raise ValueError("Archivo vacío")
+
+        total_filas_raw = sum(len(f) for f in hojas.values())
+        hojas_serializadas = {
+            nombre: [_serializar_fila(fila) for fila in filas]
+            for nombre, filas in hojas.items()
+        }
+
+        bronze = CatalogoFileBronze(
+            importacion_id=importacion_id,
+            cliente_id=cliente_id,
+            total_filas=total_filas_raw,
+            dato_raw={"hojas": hojas_serializadas},
+        )
+        db.add(bronze)
+        db.flush()
+        log.total_filas = total_filas_raw
+
+        # Columnas disponibles y preview de la primera hoja para el modal
+        primera_hoja = next(iter(hojas.values()), [])
+        columnas_disponibles = _extraer_columnas_disponibles(primera_hoja)
+        filas_preview = [_serializar_fila(f) for f in primera_hoja[:12]]
+
+        # Decidir si usar schema guardado o llamar a GPT
+        if schema_guardado is not None:
+            schema = schema_guardado
+            es_nuevo = False
+        else:
+            hojas_preview = {n: f[:60] for n, f in hojas.items()}
+            schema, usage = ai_normalizer.analizar_estructura_archivo(hojas_preview)
+            _acumular_tokens(log, usage)
+            es_nuevo = True
+
+        # Serializar y guardar schema en importacion_log
+        log.schema_detectado = {
+            "header_row":      schema.header_row,
+            "col_descripcion": schema.col_descripcion,
+            "col_medida":      schema.col_medida,
+            "col_existencias": schema.col_existencias,
+            "col_precio":      schema.col_precio,
+            "sheets_type":     schema.sheets_type,
+            "notas":           schema.notas,
+        }
+        log.estado = "schema_pendiente"
+        db.commit()
+
+        return schema, columnas_disponibles, es_nuevo, filas_preview
+
+    except Exception as e:
+        logger.exception(f"Error en leer_bronze_y_detectar_schema: {e}")
+        _marcar_error(log, db, str(e))
+        raise
+    finally:
+        try:
+            ruta.unlink()
+        except Exception:
+            pass
+
+
+def _limpiar_datos_anteriores(
+    cliente_id: uuid.UUID,
+    importacion_id_actual: uuid.UUID,
+    tipo: str,
+    db: Session,
+) -> None:
+    """
+    Borra Bronze, Silver, Gold e ImportacionLog anteriores del cliente para el tipo dado,
+    conservando únicamente el log actual (el que se está confirmando).
+    Se llama justo antes de procesar Silver+Gold para que el cliente
+    siempre tenga solo 1 inventario activo.
+    """
+    logs_anteriores = db.execute(
+        select(ImportacionLog.id).where(
+            ImportacionLog.cliente_id == cliente_id,
+            ImportacionLog.tipo == tipo,
+            ImportacionLog.id != importacion_id_actual,
+        )
+    ).scalars().all()
+
+    if not logs_anteriores:
+        return
+
+    ids = list(logs_anteriores)
+    db.execute(delete(CatalogoFileGold).where(CatalogoFileGold.importacion_id.in_(ids)))
+    db.execute(delete(CatalogoFileSilver).where(CatalogoFileSilver.importacion_id.in_(ids)))
+    db.execute(delete(CatalogoFileBronze).where(CatalogoFileBronze.importacion_id.in_(ids)))
+    db.execute(delete(ImportacionLog).where(ImportacionLog.id.in_(ids)))
+    db.commit()
+    logger.info(f"Cliente {cliente_id}: limpiados {len(ids)} registros anteriores de tipo '{tipo}'")
+
+
+def procesar_desde_schema_confirmado(
+    importacion_id: uuid.UUID,
+    schema_confirmado: FileSchema,
+    db: Session,
+) -> None:
+    """
+    Paso 3 del flujo v3 — ejecuta Silver+Gold con el schema aprobado por el humano.
+    Limpia datos anteriores del cliente antes de procesar (1 inventario activo por cliente).
+    El Bronze ya existe; se reconstruyen hojas desde él.
+    """
+    log: ImportacionLog = db.get(ImportacionLog, importacion_id)
+    if not log:
+        logger.error(f"ImportacionLog {importacion_id} no encontrado")
+        return
+
+    try:
+        bronze = db.execute(
+            select(CatalogoFileBronze)
+            .where(CatalogoFileBronze.importacion_id == importacion_id)
+        ).scalar_one_or_none()
+
+        if not bronze or not bronze.dato_raw or "hojas" not in bronze.dato_raw:
+            _marcar_error(log, db, "Bronze no encontrado o sin datos")
+            return
+
+        hojas: dict[str, list[list[Any]]] = {
+            nombre: filas
+            for nombre, filas in bronze.dato_raw["hojas"].items()
+        }
+
+        log.estado = "procesando"
+        log.schema_detectado = None
+        db.commit()
+
+        # Limpiar inventario anterior — el cliente siempre tiene 1 activo
+        _limpiar_datos_anteriores(log.cliente_id, importacion_id, log.tipo, db)
+
+        _pipeline_silver_gold(hojas, bronze, log, db, schema_override=schema_confirmado)
+
+    except Exception as e:
+        logger.exception(f"Error en procesar_desde_schema_confirmado: {e}")
+        _marcar_error(log, db, str(e))
+
+
 def _pipeline_silver_gold(
     hojas: dict[str, list[list[Any]]],
     bronze: CatalogoFileBronze,
     log: ImportacionLog,
     db: Session,
+    schema_override: Optional[FileSchema] = None,
 ) -> None:
     """
     Núcleo del pipeline: análisis IA → normalización → Silver → Gold.
+    Si schema_override se provee, se omite la llamada a GPT para análisis estructural.
     No captura excepciones — el caller es responsable.
     """
-    # ── ANÁLISIS ESTRUCTURAL — IA llamada 1/2 ───────────────────────────
-    hojas_preview = {nombre: filas[:60] for nombre, filas in hojas.items()}
-    schema, usage_schema = ai_normalizer.analizar_estructura_archivo(hojas_preview)
-    _acumular_tokens(log, usage_schema)
+    # ── ANÁLISIS ESTRUCTURAL — IA llamada 1/2 (omitida si schema_override) ──
+    if schema_override is not None:
+        schema = schema_override
+    else:
+        hojas_preview = {nombre: filas[:60] for nombre, filas in hojas.items()}
+        schema, usage_schema = ai_normalizer.analizar_estructura_archivo(hojas_preview)
+        _acumular_tokens(log, usage_schema)
     db.commit()
 
     # ── PREPARAR FILAS COMO DICTS ────────────────────────────────────────
@@ -472,16 +661,8 @@ def _pipeline_silver_gold(
     raw_medidas_por_fila: list[str] = []
     for item in todas_las_filas:
         fila = item["dato_raw"]
-        if schema.col_ancho:
-            raw, _ = construir_medida_desde_columnas(
-                fila.get(schema.col_ancho),
-                fila.get(schema.col_alto),
-                fila.get(schema.col_rin),
-            )
-            raw_medidas_por_fila.append(raw or "")
-        else:
-            raw = _extraer_campo_medida(fila, schema)
-            raw_medidas_por_fila.append(raw or "")
+        raw = _extraer_campo_medida(fila, schema)
+        raw_medidas_por_fila.append(raw or "")
 
     regex_cache: dict[str, str | None] = {}
     necesitan_ia: list[str] = []
@@ -558,9 +739,6 @@ def _pipeline_silver_gold(
                     "col_medida":      schema.col_medida,
                     "col_existencias": schema.col_existencias,
                     "col_precio":      schema.col_precio,
-                    "col_ancho":       schema.col_ancho,
-                    "col_alto":        schema.col_alto,
-                    "col_rin":         schema.col_rin,
                     "sheets_type":     schema.sheets_type,
                     "notas":           schema.notas,
                 },

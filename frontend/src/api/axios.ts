@@ -1,8 +1,21 @@
 import axios from "axios"
+import { API_BASE_URL } from "./config"
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1",
+  baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
+  paramsSerializer: (params) => {
+    const sp = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null) continue
+      if (Array.isArray(value)) {
+        value.forEach((v) => sp.append(key, String(v)))
+      } else {
+        sp.append(key, String(value))
+      }
+    }
+    return sp.toString()
+  },
 })
 
 // Adjunta el access token a cada request
@@ -23,7 +36,7 @@ api.interceptors.response.use(
       if (refreshToken) {
         try {
           const { data } = await axios.post(
-            `${import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1"}/auth/refresh`,
+            `${API_BASE_URL}/auth/refresh`,
             { refresh_token: refreshToken }
           )
           localStorage.setItem("access_token", data.access_token)

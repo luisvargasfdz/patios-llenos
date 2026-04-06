@@ -12,10 +12,10 @@ export interface AgenteCreatePayload {
 
 export const agentesApi = {
   listar: (params: { cliente_id: string; page?: number; size?: number }) =>
-    api.get<PaginatedResponse<Agente>>("/agentes", { params }).then((r) => r.data),
+    api.get<PaginatedResponse<Agente>>("/agentes/", { params }).then((r) => r.data),
 
   crear: (cliente_id: string, data: AgenteCreatePayload) =>
-    api.post<Agente>("/agentes", data, { params: { cliente_id } }).then((r) => r.data),
+    api.post<Agente>("/agentes/", data, { params: { cliente_id } }).then((r) => r.data),
 
   actualizar: (id: string, data: Partial<AgenteCreatePayload & { activo: boolean }>) =>
     api.put<Agente>(`/agentes/${id}`, data).then((r) => r.data),

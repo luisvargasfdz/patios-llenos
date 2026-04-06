@@ -1,20 +1,18 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Check, CheckCircle } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Check, CheckCircle, AlertCircle } from "lucide-react"
+import { cn, getApiErrorMsg } from "@/lib/utils"
 import { onboardingPublicoApi } from "@/api/onboardingPublico"
 import Step1DatosGenerales from "@/pages/clientes/onboarding/Step1DatosGenerales"
 import type { OnboardingData } from "@/pages/clientes/onboarding/OnboardingWizard"
 import PublicStep2Sucursales from "./PublicStep2Sucursales"
 import PublicStep3Agentes from "./PublicStep3Agentes"
-import PublicStep4ConfigComercial from "./PublicStep4ConfigComercial"
 import PublicStep5Catalogos from "./PublicStep5Catalogos"
 
 const STEPS = [
   { label: "Datos Generales" },
   { label: "Sucursales" },
   { label: "Agentes" },
-  { label: "Config. Comercial" },
   { label: "Catálogos" },
 ]
 
@@ -27,6 +25,7 @@ export default function PublicOnboardingWizard({ token }: Props) {
   const [clienteId, setClienteId] = useState<string | null>(null)
   const [data, setData] = useState<Partial<OnboardingData>>({})
   const [finished, setFinished] = useState(false)
+  const [errorPopup, setErrorPopup] = useState<string | null>(null)
 
   const crearCliente = useMutation({
     mutationFn: (payload: Parameters<typeof onboardingPublicoApi.crearCliente>[1]) =>
@@ -35,12 +34,14 @@ export default function PublicOnboardingWizard({ token }: Props) {
       setClienteId(cliente.id)
       setStep(1)
     },
+    onError: (e: unknown) => setErrorPopup(getApiErrorMsg(e)),
   })
 
   const actualizarCliente = useMutation({
     mutationFn: (payload: Parameters<typeof onboardingPublicoApi.crearCliente>[1]) =>
       onboardingPublicoApi.actualizarDatosGenerales(token, clienteId!, payload),
     onSuccess: () => setStep(1),
+    onError: (e: unknown) => setErrorPopup(getApiErrorMsg(e)),
   })
 
   const handleStep1 = (values: Partial<OnboardingData>) => {
@@ -85,10 +86,19 @@ export default function PublicOnboardingWizard({ token }: Props) {
 
   return (
     <div className="min-h-screen bg-background py-8 px-4">
+      {errorPopup && (
+        <div
+          className="fixed top-20 right-6 z-[9999] flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-3.5 shadow-lg backdrop-blur-sm max-w-sm cursor-pointer"
+          onClick={() => setErrorPopup(null)}
+        >
+          <AlertCircle size={18} className="text-red-500 shrink-0 mt-0.5" />
+          <span className="text-sm font-medium text-red-700 dark:text-red-400">{errorPopup}</span>
+        </div>
+      )}
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Registro de Cliente</h1>
-          <p className="text-muted-foreground mt-1">Completa los 5 pasos para finalizar tu registro</p>
+          <p className="text-muted-foreground mt-1">Completa los 4 pasos para finalizar tu registro</p>
         </div>
 
         {/* Stepper */}
@@ -147,9 +157,6 @@ export default function PublicOnboardingWizard({ token }: Props) {
             <PublicStep3Agentes token={token} clienteId={clienteId} onNext={next} onPrev={prev} />
           )}
           {step === 3 && clienteId && (
-            <PublicStep4ConfigComercial token={token} clienteId={clienteId} onNext={next} onPrev={prev} />
-          )}
-          {step === 4 && clienteId && (
             <PublicStep5Catalogos token={token} clienteId={clienteId} onFinish={() => setFinished(true)} onPrev={prev} />
           )}
         </div>

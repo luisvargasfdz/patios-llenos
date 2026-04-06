@@ -3,9 +3,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Plus, Trash2, ChevronLeft, ChevronRight, Loader2, Users } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Plus, Trash2, ChevronLeft, ChevronRight, Loader2, Users, AlertCircle, Building2 } from "lucide-react"
+import { cn, getApiErrorMsg } from "@/lib/utils"
 import { agentesApi } from "@/api/agentes"
+import { sucursalesApi } from "@/api/sucursales"
 
 const schema = z.object({
   nombre: z.string().min(1, "Requerido"),
@@ -34,12 +35,20 @@ const inputCls = (hasError = false) =>
 
 export default function Step3Agentes({ clienteId, onNext, onPrev }: Props) {
   const [showForm, setShowForm] = useState(false)
+  const [errorPopup, setErrorPopup] = useState<string | null>(null)
+  const [selectedSucursalIds, setSelectedSucursalIds] = useState<string[]>([])
   const qc = useQueryClient()
 
   const { data, isLoading } = useQuery({
     queryKey: ["agentes", clienteId],
     queryFn: () => agentesApi.listar({ cliente_id: clienteId, size: 50 }),
   })
+
+  const { data: sucursalesData } = useQuery({
+    queryKey: ["sucursales", clienteId],
+    queryFn: () => sucursalesApi.listar({ cliente_id: clienteId, size: 100 }),
+  })
+  const sucursales = sucursalesData?.items ?? []
 
   const {
     register,
@@ -56,12 +65,15 @@ export default function Step3Agentes({ clienteId, onNext, onPrev }: Props) {
         email: values.email || undefined,
         puesto: values.puesto || undefined,
         notas: values.notas || undefined,
+        sucursal_ids: selectedSucursalIds,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["agentes", clienteId] })
       reset()
+      setSelectedSucursalIds([])
       setShowForm(false)
     },
+    onError: (e: unknown) => setErrorPopup(getApiErrorMsg(e)),
   })
 
   const eliminar = useMutation({
@@ -73,6 +85,15 @@ export default function Step3Agentes({ clienteId, onNext, onPrev }: Props) {
 
   return (
     <div className="space-y-5">
+      {errorPopup && (
+        <div
+          className="fixed top-20 right-6 z-[9999] flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-3.5 shadow-lg backdrop-blur-sm max-w-sm cursor-pointer"
+          onClick={() => setErrorPopup(null)}
+        >
+          <AlertCircle size={18} className="text-red-500 shrink-0 mt-0.5" />
+          <span className="text-sm font-medium text-red-700 dark:text-red-400">{errorPopup}</span>
+        </div>
+      )}
       <div>
         <h2 className="text-lg font-semibold text-foreground">Agentes de Ventas</h2>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -178,6 +199,44 @@ export default function Step3Agentes({ clienteId, onNext, onPrev }: Props) {
             </div>
           </div>
 
+          {sucursales.length > 0 && (
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                <Building2 size={13} /> Sucursales asignadas
+              </label>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {sucursales.map((s) => (
+                  <label
+                    key={s.id}
+                    className={cn(
+                      "flex items-center gap-2 rounded-md border px-3 py-2 text-sm cursor-pointer transition-colors",
+                      selectedSucursalIds.includes(s.id)
+                        ? "border-primary-400 bg-primary-400/10 text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:border-primary-400/50"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="accent-primary-400"
+                      checked={selectedSucursalIds.includes(s.id)}
+                      onChange={(e) =>
+                        setSelectedSucursalIds((prev) =>
+                          e.target.checked ? [...prev, s.id] : prev.filter((id) => id !== s.id)
+                        )
+                      }
+                    />
+                    <span className="truncate">{s.nombre_sucursal}</span>
+                    {s.es_matriz && (
+                      <span className="ml-auto shrink-0 rounded-full bg-secondary-600/15 px-1.5 py-0.5 text-[10px] font-medium text-secondary-600">
+                        Matriz
+                      </span>
+                    )}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
           {crear.error && (
             <p className="text-xs text-destructive">{(crear.error as Error).message}</p>
           )}
@@ -185,7 +244,7 @@ export default function Step3Agentes({ clienteId, onNext, onPrev }: Props) {
           <div className="flex gap-2 justify-end">
             <button
               type="button"
-              onClick={() => { setShowForm(false); reset() }}
+              onClick={() => { setShowForm(false); reset(); setSelectedSucursalIds([]) }}
               className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors"
             >
               Cancelar

@@ -129,3 +129,43 @@ class CorregirFilaRequest(BaseModel):
 # Alias para router legacy
 ImportacionFilaProcesadaRead = CatalogoFileSilverRead
 ImportacionFilaGoldRead = CatalogoFileGoldRead
+
+
+# ── v3: Schema por cliente ────────────────────────────────────────────────────
+
+class FileSchemaPayload(BaseModel):
+    """Representación editable del FileSchema para request/response HTTP."""
+    header_row: int = 0
+    col_descripcion: Optional[str] = None
+    col_medida: Optional[str] = None
+    col_existencias: Optional[str] = None
+    col_precio: Optional[Any] = None        # str | list[str] | None
+    sheets_type: str = "unica"
+    notas: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
+class ClienteSchemaRead(FileSchemaPayload):
+    """Schema guardado del cliente — incluye metadatos de auditoría."""
+    id: uuid.UUID
+    cliente_id: uuid.UUID
+    confirmado_por: Optional[uuid.UUID] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ImportarLlantasV3Response(BaseModel):
+    """Respuesta del endpoint v3 (Paso 1)."""
+    importacion_id: uuid.UUID
+    schema_detectado: FileSchemaPayload
+    schema_es_nuevo: bool
+    columnas_disponibles: list[str]
+    filas_preview: list[list[Any]] = []   # primeras 12 filas de la primera hoja
+    mensaje: str = "Schema detectado. Revisa y confirma antes de procesar."
+
+
+class ConfirmarSchemaRequest(BaseModel):
+    """Body del Paso 3 — schema confirmado/editado por el humano."""
+    schema_confirmado: FileSchemaPayload
+    guardar_como_default: bool = True

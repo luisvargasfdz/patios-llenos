@@ -7,10 +7,9 @@ from app.core.dependencies import get_db
 from app.models.cliente import Cliente
 from app.models.sucursal import Sucursal
 from app.models.agente import Agente
-from app.models.direccion import Direccion
 from app.models.horario_atencion import HorarioAtencion
 from app.models.config_facturacion import ConfigFacturacion
-from app.schemas.cliente import ClienteCreate, ClienteRead, ClienteReadFull
+from app.schemas.cliente import ClienteCreate, ClienteRead, ClienteReadFull, ClienteDatosGeneralesUpdate
 from app.schemas.sucursal import SucursalCreate, SucursalRead
 from app.schemas.agente import AgenteCreate, AgenteRead
 from app.schemas.config_facturacion import ConfigFacturacionCreate, ConfigFacturacionRead
@@ -70,7 +69,7 @@ def obtener_cliente(
 def actualizar_datos_generales(
     cliente_id: uuid.UUID,
     token: uuid.UUID,
-    data: ClienteCreate,
+    data: ClienteDatosGeneralesUpdate,
     db: Session = Depends(get_db),
 ):
     invitacion_service.validar_token_para_cliente(token, cliente_id, db)
@@ -114,15 +113,10 @@ def crear_sucursal(
 
     sucursal = Sucursal(
         cliente_id=cliente_id,
-        nombre_sucursal=data.nombre_sucursal,
-        es_matriz=data.es_matriz,
-        notas=data.notas,
+        **data.model_dump(exclude={"horarios"}, exclude_none=True),
     )
     db.add(sucursal)
     db.flush()
-
-    if data.direccion:
-        db.add(Direccion(sucursal_id=sucursal.id, **data.direccion.model_dump(exclude_none=True)))
 
     for h in data.horarios:
         db.add(HorarioAtencion(sucursal_id=sucursal.id, **h.model_dump(exclude_none=True)))

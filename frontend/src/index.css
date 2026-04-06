@@ -4,6 +4,9 @@
 
 @layer base {
   :root {
+    --pl-red: #cc0000;
+    --pl-gold: #eec900;
+    --pl-black: #0d0d0d;
     --background: 0 0% 100%;
     --foreground: 0 0% 6%;
     --card: 0 0% 100%;

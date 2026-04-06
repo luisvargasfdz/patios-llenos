@@ -1,7 +1,7 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.core.dependencies import get_db, get_current_user, require_role
 from app.models.usuario import Usuario
@@ -28,11 +28,10 @@ def listar_agentes(
     _: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    query = select(Agente).where(Agente.activo == True)
+    query = select(Agente).where(Agente.activo.is_(True))
     if cliente_id:
         query = query.where(Agente.cliente_id == cliente_id)
-    total_items = db.execute(query).scalars().all()
-    total = len(total_items)
+    total = db.execute(select(func.count()).select_from(query.subquery())).scalar_one()
     offset = (page - 1) * size
     items = db.execute(query.order_by(Agente.nombre).offset(offset).limit(size)).scalars().all()
     return PaginatedResponse(

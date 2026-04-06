@@ -12,8 +12,8 @@ export interface Invitacion {
 
 export const invitacionesApi = {
   crear: () =>
-    api.post<Invitacion>("/invitaciones").then((r) => r.data),
+    api.post<Invitacion>("/invitaciones/").then((r) => r.data),
 
   listar: () =>
-    api.get<Invitacion[]>("/invitaciones").then((r) => r.data),
+    api.get<Invitacion[]>("/invitaciones/").then((r) => r.data),
 }

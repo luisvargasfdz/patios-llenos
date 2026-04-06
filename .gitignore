@@ -17,23 +17,23 @@ env/
 # (mantener alembic/versions/ en git)
 
 # Uploads y archivos generados
-patios-llenos-backend/uploads/
-patios-llenos-backend/*.log
+backend/uploads/
+backend/*.log
 
 # Env secrets
-patios-llenos-backend/.env
-patios-llenos-backend/.env.*
-!patios-llenos-backend/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 # ── Node / Frontend ───────────────────────────────────────────────────────────
 node_modules/
-patios-llenos-frontend/dist/
-patios-llenos-frontend/.env
-patios-llenos-frontend/.env.*
-!patios-llenos-frontend/.env.example
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 
 # Vite cache
-patios-llenos-frontend/.vite/
+frontend/.vite/
 
 # ── General ───────────────────────────────────────────────────────────────────
 .DS_Store

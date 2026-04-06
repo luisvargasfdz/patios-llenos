@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import String, Integer, DateTime, Numeric, ForeignKey, func, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -45,6 +45,8 @@ class ImportacionLog(Base):
     costo_usd: Mapped[Optional[float]] = mapped_column(Numeric(10, 6), nullable=True)
     modelo_ia_usado: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     error_detalle: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    schema_detectado: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    # estado: "procesando" | "completado" | "error" | "schema_pendiente"
     creado_por: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("usuario.id", ondelete="SET NULL"),
         nullable=True

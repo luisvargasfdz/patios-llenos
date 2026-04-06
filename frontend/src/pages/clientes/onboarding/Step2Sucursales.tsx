@@ -3,8 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Plus, Trash2, ChevronLeft, ChevronRight, Loader2, MapPin } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Plus, Trash2, ChevronLeft, ChevronRight, Loader2, MapPin, AlertCircle } from "lucide-react"
+import { cn, getApiErrorMsg } from "@/lib/utils"
 import { sucursalesApi } from "@/api/sucursales"
 
 const schema = z.object({
@@ -44,6 +44,7 @@ const inputCls = (hasError = false) =>
 
 export default function Step2Sucursales({ clienteId, onNext, onPrev }: Props) {
   const [showForm, setShowForm] = useState(false)
+  const [errorPopup, setErrorPopup] = useState<string | null>(null)
   const qc = useQueryClient()
 
   const { data, isLoading } = useQuery({
@@ -81,6 +82,7 @@ export default function Step2Sucursales({ clienteId, onNext, onPrev }: Props) {
       reset()
       setShowForm(false)
     },
+    onError: (e: unknown) => setErrorPopup(getApiErrorMsg(e)),
   })
 
   const eliminar = useMutation({
@@ -92,6 +94,15 @@ export default function Step2Sucursales({ clienteId, onNext, onPrev }: Props) {
 
   return (
     <div className="space-y-5">
+      {errorPopup && (
+        <div
+          className="fixed top-20 right-6 z-[9999] flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-3.5 shadow-lg backdrop-blur-sm max-w-sm cursor-pointer"
+          onClick={() => setErrorPopup(null)}
+        >
+          <AlertCircle size={18} className="text-red-500 shrink-0 mt-0.5" />
+          <span className="text-sm font-medium text-red-700 dark:text-red-400">{errorPopup}</span>
+        </div>
+      )}
       <div>
         <h2 className="text-lg font-semibold text-foreground">Sucursales</h2>
         <p className="text-sm text-muted-foreground mt-0.5">

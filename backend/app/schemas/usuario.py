@@ -42,7 +42,18 @@ class UsuarioUpdate(BaseModel):
 
 
 class UsuarioPasswordChange(BaseModel):
-    password_actual: str
+    password_actual: Optional[str] = None   # requerido solo si el propio usuario cambia su clave
+    password_nuevo: str
+
+    @field_validator("password_nuevo")
+    @classmethod
+    def validar_password(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("La contraseña debe tener al menos 8 caracteres")
+        return v
+
+
+class AdminPasswordReset(BaseModel):
     password_nuevo: str
 
     @field_validator("password_nuevo")

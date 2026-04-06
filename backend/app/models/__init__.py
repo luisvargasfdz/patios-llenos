@@ -1,5 +1,4 @@
 from app.models.usuario import Usuario
-from app.models.direccion import Direccion
 from app.models.cliente import Cliente
 from app.models.datos_fiscales import DatosFiscales
 from app.models.config_facturacion import ConfigFacturacion
@@ -19,10 +18,12 @@ from app.models.importacion_log import ImportacionLog
 from app.models.catalogo_file_bronze import CatalogoFileBronze
 from app.models.catalogo_file_silver import CatalogoFileSilver
 from app.models.catalogo_file_gold import CatalogoFileGold
+from app.models.plan import Plan
+from app.models.cliente_plan import ClientePlan
+from app.models.cliente_schema import ClienteSchema
 
 __all__ = [
     "Usuario",
-    "Direccion",
     "Cliente",
     "DatosFiscales",
     "ConfigFacturacion",
@@ -42,4 +43,7 @@ __all__ = [
     "CatalogoFileBronze",
     "CatalogoFileSilver",
     "CatalogoFileGold",
+    "Plan",
+    "ClientePlan",
+    "ClienteSchema",
 ]

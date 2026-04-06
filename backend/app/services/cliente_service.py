@@ -1,11 +1,13 @@
 import uuid
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import select, or_
 
 from app.models.cliente import Cliente
 from app.models.datos_fiscales import DatosFiscales
 from app.models.config_facturacion import ConfigFacturacion
+from app.models.cliente_plan import ClientePlan
+from app.models.plan import Plan
 from app.schemas.cliente import ClienteCreate, ClienteUpdate
 from app.schemas.common import PaginatedResponse
 from app.schemas.cliente import ClienteRead, ClienteReadFull
@@ -66,8 +68,11 @@ def listar_clientes(
     size: int = 20,
     busqueda: str | None = None,
     activo: bool | None = None,
+    plan_ids: list[uuid.UUID] | None = None,
 ) -> PaginatedResponse[ClienteReadFull]:
-    query = select(Cliente)
+    query = select(Cliente).join(
+        DatosFiscales, DatosFiscales.cliente_id == Cliente.id, isouter=True
+    )
 
     if activo is not None:
         query = query.where(Cliente.activo == activo)
@@ -75,14 +80,27 @@ def listar_clientes(
         query = query.where(Cliente.activo == True)
 
     if busqueda:
-        query = query.where(Cliente.nombre_comercial.ilike(f"%{busqueda}%"))
+        query = query.where(
+            or_(
+                Cliente.nombre_comercial.ilike(f"%{busqueda}%"),
+                DatosFiscales.rfc.ilike(f"%{busqueda}%"),
+            )
+        )
 
-    total = db.execute(select(Cliente).where(query.whereclause)).scalars().all()
-    total_count = len(total)
+    if plan_ids:
+        query = query.join(
+            ClientePlan, ClientePlan.cliente_id == Cliente.id
+        ).where(ClientePlan.plan_id.in_(plan_ids)).distinct()
+
+    total_count = len(db.execute(query).scalars().all())
 
     offset = (page - 1) * size
     items = db.execute(
-        query.order_by(Cliente.nombre_comercial).offset(offset).limit(size)
+        query.options(
+            selectinload(Cliente.datos_fiscales),
+            selectinload(Cliente.config_facturacion),
+            selectinload(Cliente.planes).selectinload(ClientePlan.plan),
+        ).order_by(Cliente.nombre_comercial).offset(offset).limit(size)
     ).scalars().all()
 
     return PaginatedResponse(
@@ -95,7 +113,14 @@ def listar_clientes(
 
 
 def obtener_cliente(cliente_id: uuid.UUID, db: Session) -> Cliente:
-    cliente = db.get(Cliente, cliente_id)
+    cliente = db.execute(
+        select(Cliente)
+        .options(
+            selectinload(Cliente.datos_fiscales),
+            selectinload(Cliente.config_facturacion),
+        )
+        .where(Cliente.id == cliente_id)
+    ).scalar_one_or_none()
     if not cliente:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -127,6 +152,8 @@ def actualizar_datos_generales(
     datos_fiscales_data: dict,
     db: Session,
     usuario_id: uuid.UUID | None = None,
+    descripcion: str | None = None,
+    diferenciador_unico: str | None = None,
 ) -> Cliente:
     """Actualiza datos generales + datos fiscales. Usado cuando el wizard regresa al paso 1."""
     cliente = obtener_cliente(cliente_id, db)
@@ -134,6 +161,8 @@ def actualizar_datos_generales(
     # Actualizar campos del cliente
     cliente.nombre_comercial = nombre_comercial
     cliente.notas = notas
+    cliente.descripcion = descripcion
+    cliente.diferenciador_unico = diferenciador_unico
     if usuario_id:
         cliente.updated_by = usuario_id
 

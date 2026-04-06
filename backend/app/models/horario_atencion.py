@@ -29,6 +29,8 @@ class HorarioAtencion(Base):
     dia_semana: Mapped[int] = mapped_column(SmallInteger, nullable=False)  # 1=Lunes … 7=Domingo
     hora_apertura: Mapped[Optional[time]] = mapped_column(Time, nullable=True)
     hora_cierre: Mapped[Optional[time]] = mapped_column(Time, nullable=True)
+    hora_inicio_descanso: Mapped[Optional[time]] = mapped_column(Time, nullable=True)
+    hora_fin_descanso: Mapped[Optional[time]] = mapped_column(Time, nullable=True)
     cerrado: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     es_dia_festivo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     notas: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)

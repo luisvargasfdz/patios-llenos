@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useMutation } from "@tanstack/react-query"
-import { Check } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Check, AlertCircle } from "lucide-react"
+import { cn, getApiErrorMsg } from "@/lib/utils"
 import { clientesApi } from "@/api/clientes"
 import Step1DatosGenerales from "./Step1DatosGenerales"
 import Step2Sucursales from "./Step2Sucursales"
@@ -50,6 +50,7 @@ export default function OnboardingWizard() {
   const [step, setStep] = useState(0)
   const [clienteId, setClienteId] = useState<string | null>(null)
   const [data, setData] = useState<Partial<OnboardingData>>({})
+  const [errorPopup, setErrorPopup] = useState<string | null>(null)
 
   const crearCliente = useMutation({
     mutationFn: clientesApi.crear,
@@ -57,12 +58,14 @@ export default function OnboardingWizard() {
       setClienteId(cliente.id)
       setStep(1)
     },
+    onError: (e: unknown) => setErrorPopup(getApiErrorMsg(e)),
   })
 
   const actualizarCliente = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: Parameters<typeof clientesApi.crear>[0] }) =>
       clientesApi.actualizarDatosGenerales(id, payload),
     onSuccess: () => setStep(1),
+    onError: (e: unknown) => setErrorPopup(getApiErrorMsg(e)),
   })
 
   const handleStep1 = (values: Partial<OnboardingData>) => {
@@ -97,6 +100,15 @@ export default function OnboardingWizard() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
+      {errorPopup && (
+        <div
+          className="fixed top-20 right-6 z-[9999] flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-3.5 shadow-lg backdrop-blur-sm max-w-sm cursor-pointer"
+          onClick={() => setErrorPopup(null)}
+        >
+          <AlertCircle size={18} className="text-red-500 shrink-0 mt-0.5" />
+          <span className="text-sm font-medium text-red-700 dark:text-red-400">{errorPopup}</span>
+        </div>
+      )}
       <div>
         <h1 className="text-2xl font-bold text-foreground">Nuevo Cliente</h1>
         <p className="text-muted-foreground mt-1">Completa los 5 pasos para registrar el cliente</p>

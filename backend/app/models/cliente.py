@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from app.models.documento import Documento
     from app.models.catalogo_llanta import CatalogoLlanta
     from app.models.servicio import Servicio
+    from app.models.cliente_plan import ClientePlan
+    from app.models.cliente_schema import ClienteSchema
 
 
 class Cliente(Base):
@@ -34,6 +36,8 @@ class Cliente(Base):
     nombre_comercial: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     notas: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    descripcion: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    diferenciador_unico: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     origen: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -94,4 +98,10 @@ class Cliente(Base):
     )
     servicios: Mapped[list["Servicio"]] = relationship(
         "Servicio", back_populates="cliente", cascade="all, delete-orphan"
+    )
+    planes: Mapped[list["ClientePlan"]] = relationship(
+        "ClientePlan", back_populates="cliente", cascade="all, delete-orphan"
+    )
+    schema_llantas: Mapped[Optional["ClienteSchema"]] = relationship(
+        "ClienteSchema", back_populates="cliente", uselist=False, cascade="all, delete-orphan"
     )

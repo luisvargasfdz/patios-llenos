@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { Toaster } from "sonner"
 import { ThemeProvider } from "@/contexts/ThemeContext"
 import { AuthProvider } from "@/contexts/AuthContext"
 import AppRoutes from "@/routes"
@@ -18,6 +19,7 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <AppRoutes />
+          <Toaster position="top-right" richColors closeButton />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

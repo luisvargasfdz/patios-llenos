@@ -73,6 +73,9 @@ export interface Cliente {
   nombre_comercial: string
   activo: boolean
   notas: string | null
+  descripcion: string | null
+  diferenciador_unico: string | null
+  origen: string | null
   created_at: string
   updated_at: string
   created_by: string | null
@@ -82,30 +85,18 @@ export interface Cliente {
 export interface ClienteCompleto extends Cliente {
   datos_fiscales: DatosFiscales | null
   config_facturacion: ConfigFacturacion | null
+  plan_activo: { id: string; nombre: string; precio: number } | null
 }
 
 // ── Sucursal ──────────────────────────────────────────────────────────────────
-export interface Direccion {
-  id: string
-  sucursal_id: string
-  calle: string
-  numero_exterior: string | null
-  numero_interior: string | null
-  colonia: string | null
-  codigo_postal: string | null
-  ciudad: string | null
-  estado: string | null
-  referencias: string | null
-  latitud: number | null
-  longitud: number | null
-}
-
 export interface HorarioAtencion {
   id: string
   sucursal_id: string
   dia_semana: number
   hora_apertura: string | null
   hora_cierre: string | null
+  hora_inicio_descanso: string | null
+  hora_fin_descanso: string | null
   cerrado: boolean
   es_dia_festivo: boolean
   notas: string | null
@@ -118,12 +109,21 @@ export interface Sucursal {
   es_matriz: boolean
   activo: boolean
   notas: string | null
+  calle: string | null
+  numero_exterior: string | null
+  numero_interior: string | null
+  colonia: string | null
+  codigo_postal: string | null
+  ciudad: string | null
+  estado: string | null
+  referencias: string | null
+  latitud: number | null
+  longitud: number | null
   created_at: string
   updated_at: string
 }
 
 export interface SucursalCompleta extends Sucursal {
-  direccion: Direccion | null
   horarios: HorarioAtencion[]
 }
 
@@ -166,52 +166,6 @@ export interface Servicio {
   categoria: string | null
   precio: number
   tiempo_estimado_minutos: number | null
-  activo: boolean
-}
-
-export interface OpcionPago {
-  id: string
-  cliente_id: string
-  tipo_pago: string
-  descripcion: string | null
-  datos_cuenta: string | null
-  dias_credito: number | null
-  activo: boolean
-}
-
-export interface Promocion {
-  id: string
-  cliente_id: string
-  nombre: string
-  descripcion: string | null
-  tipo_descuento: string | null
-  valor_descuento: number | null
-  fecha_inicio: string | null
-  fecha_fin: string | null
-  condiciones: string | null
-  activo: boolean
-}
-
-export interface CostoAdicional {
-  id: string
-  cliente_id: string
-  concepto: string
-  descripcion: string | null
-  monto: number
-  es_porcentaje: boolean
-  aplica_a: string | null
-  activo: boolean
-}
-
-export interface Documento {
-  id: string
-  cliente_id: string
-  tipo_documento: string
-  nombre_archivo: string
-  url_archivo: string
-  mime_type: string | null
-  tamanio_bytes: number | null
-  fecha_carga: string
   activo: boolean
 }
 

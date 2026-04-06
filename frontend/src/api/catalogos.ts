@@ -1,6 +1,42 @@
 import api from "./axios"
 import type { CatalogoLlanta, Servicio, PaginatedResponse, ConfigFacturacion } from "@/types"
 
+// ── v3: Schema por cliente ────────────────────────────────────────────────────
+
+export interface FileSchemaPayload {
+  header_row: number
+  col_descripcion: string | null
+  col_medida: string | null
+  col_existencias: string | null
+  col_precio: string | string[] | null
+  sheets_type: "unica" | "sucursales" | "categorias"
+  notas: string | null
+}
+
+export interface ClienteSchemaRead extends FileSchemaPayload {
+  id: string
+  cliente_id: string
+  confirmado_por: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ImportarLlantasV3Response {
+  importacion_id: string
+  schema_detectado: FileSchemaPayload
+  schema_es_nuevo: boolean
+  columnas_disponibles: string[]
+  filas_preview: unknown[][]
+  mensaje: string
+}
+
+export interface ConfirmarSchemaRequest {
+  schema_confirmado: FileSchemaPayload
+  guardar_como_default: boolean
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 export interface ImportacionIniciadaResponse {
   importacion_id: string
   mensaje: string
@@ -96,16 +132,6 @@ export interface CatalogoFileGoldRecord {
   updated_at?: string | null
 }
 
-// Legacy aliases (kept so existing references compile)
-export type SilverFila = CatalogoFileSilverRecord
-export type GoldFila = CatalogoFileGoldRecord
-export interface DatoLimpio {
-  descripcion?: string | null
-  medida?: string | null
-  existencias: number
-  precio?: number | null
-}
-
 export const catalogosApi = {
   // ── Llantas ────────────────────────────────────────────────────────────────
 
@@ -191,10 +217,45 @@ export const catalogosApi = {
       params,
     }).then((r) => r.data),
 
+  exportarGoldCsv: (importacion_id: string) =>
+    api.get(`/catalogos/importaciones/${importacion_id}/gold/exportar-csv`, {
+      responseType: "blob",
+    }).then((r) => r.data as Blob),
+
   // ── Facturación ────────────────────────────────────────────────────────────
 
   actualizarConfigFacturacion: (cliente_id: string, data: Partial<ConfigFacturacion>) =>
     api.put<ConfigFacturacion>(`/clientes/${cliente_id}/config-facturacion`, data).then(
       (r) => r.data
     ),
+
+  // ── v3: Schema por cliente ─────────────────────────────────────────────────
+
+  importarLlantasV3: (cliente_id: string, file: File) => {
+    const fd = new FormData()
+    fd.append("file", file)
+    return api.post<ImportarLlantasV3Response>("/catalogos/llantas/import/v3", fd, {
+      params: { cliente_id },
+      headers: { "Content-Type": "multipart/form-data" },
+    }).then((r) => r.data)
+  },
+
+  confirmarSchema: (importacion_id: string, body: ConfirmarSchemaRequest) =>
+    api.post<ImportacionIniciadaResponse>(
+      `/catalogos/importaciones/${importacion_id}/confirmar-schema`,
+      body,
+    ).then((r) => r.data),
+
+  obtenerSchemaCliente: (cliente_id: string) =>
+    api.get<ClienteSchemaRead | null>("/catalogos/catalogos/schema", {
+      params: { cliente_id },
+    }).then((r) => r.data),
+
+  obtenerSchemaPendiente: (cliente_id: string) =>
+    api.get<ImportarLlantasV3Response | null>("/catalogos/importaciones/schema-pendiente", {
+      params: { cliente_id },
+    }).then((r) => r.data),
+
+  descartarImportacionPendiente: (importacion_id: string) =>
+    api.delete(`/catalogos/importaciones/${importacion_id}`).then((r) => r.data),
 }

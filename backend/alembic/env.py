@@ -21,7 +21,6 @@ import app.models.cliente           # noqa: F401
 import app.models.datos_fiscales    # noqa: F401
 import app.models.config_facturacion  # noqa: F401
 import app.models.sucursal          # noqa: F401
-import app.models.direccion         # noqa: F401
 import app.models.horario_atencion  # noqa: F401
 import app.models.agente            # noqa: F401
 import app.models.agente_sucursal   # noqa: F401
@@ -37,6 +36,9 @@ import app.models.importacion_log             # noqa: F401
 import app.models.catalogo_file_bronze        # noqa: F401
 import app.models.catalogo_file_silver        # noqa: F401
 import app.models.catalogo_file_gold          # noqa: F401
+import app.models.importacion_fila_procesada  # noqa: F401
+import app.models.plan                        # noqa: F401
+import app.models.cliente_plan               # noqa: F401
 
 target_metadata = Base.metadata
 

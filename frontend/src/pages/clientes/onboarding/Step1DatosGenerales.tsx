@@ -4,16 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Loader2, ChevronRight, Upload, CheckCircle2, AlertCircle, FileText } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { REGIMENES_OPTIONS } from "@/lib/regimenes"
 import { clientesApi } from "@/api/clientes"
 import type { OnboardingData } from "./OnboardingWizard"
-
-const REGIMENES = [
-  { value: "601", label: "601 - General de Ley Personas Morales" },
-  { value: "612", label: "612 - Personas Físicas con Actividades Empresariales" },
-  { value: "616", label: "616 - Sin obligaciones fiscales" },
-  { value: "621", label: "621 - Incorporación Fiscal" },
-  { value: "626", label: "626 - Régimen Simplificado de Confianza" },
-]
 
 const schema = z.object({
   nombre_comercial: z.string().min(1, "Requerido"),
@@ -265,7 +258,7 @@ export default function Step1DatosGenerales({ defaultValues, onNext, isLoading, 
             className={cn(inputCls(false), "cursor-pointer")}
           >
             <option value="">Seleccionar...</option>
-            {REGIMENES.map((r) => (
+            {REGIMENES_OPTIONS.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
               </option>

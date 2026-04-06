@@ -1,12 +1,12 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.core.dependencies import get_db, get_current_user, require_role
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.models.usuario import Usuario
-from app.schemas.usuario import UsuarioCreate, UsuarioUpdate, UsuarioRead, UsuarioPasswordChange
+from app.schemas.usuario import UsuarioCreate, UsuarioUpdate, UsuarioRead, UsuarioPasswordChange, AdminPasswordReset
 from app.schemas.common import PaginatedResponse
 
 router = APIRouter()
@@ -19,11 +19,10 @@ def listar_usuarios(
     _: Usuario = require_role("admin"),
     db: Session = Depends(get_db),
 ):
-    query = select(Usuario).where(Usuario.activo == True)
-    total_items = db.execute(query).scalars().all()
+    query = select(Usuario).where(Usuario.activo.is_(True))
+    total = db.execute(select(func.count()).select_from(query.subquery())).scalar_one()
     offset = (page - 1) * size
     items = db.execute(query.order_by(Usuario.nombre).offset(offset).limit(size)).scalars().all()
-    total = len(total_items)
     return PaginatedResponse(
         items=[UsuarioRead.model_validate(u) for u in items],
         total=total,
@@ -62,7 +61,7 @@ def crear_usuario(
 @router.get("/{usuario_id}", response_model=UsuarioRead)
 def obtener_usuario(
     usuario_id: uuid.UUID,
-    current_user: Usuario = require_role("admin"),
+    _: Usuario = require_role("admin"),
     db: Session = Depends(get_db),
 ):
     usuario = db.get(Usuario, usuario_id)
@@ -95,11 +94,13 @@ def cambiar_password(
     current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    # Solo el propio usuario o un admin pueden cambiar la contraseña
-    if current_user.rol != "admin" and str(current_user.id) != str(usuario_id):
+    """El propio usuario cambia su clave (requiere password_actual)."""
+    if str(current_user.id) != str(usuario_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sin permisos")
 
-    from app.core.security import verify_password
+    if not data.password_actual:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Se requiere la contraseña actual")
+
     usuario = db.get(Usuario, usuario_id)
     if not usuario:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
@@ -109,6 +110,23 @@ def cambiar_password(
     usuario.hashed_password = hash_password(data.password_nuevo)
     db.commit()
     return {"message": "Contraseña actualizada correctamente"}
+
+
+@router.post("/{usuario_id}/reset-password")
+def resetear_password(
+    usuario_id: uuid.UUID,
+    data: AdminPasswordReset,
+    _: Usuario = require_role("admin"),
+    db: Session = Depends(get_db),
+):
+    """Solo admins. Resetea la clave de cualquier usuario sin necesitar la clave actual."""
+    usuario = db.get(Usuario, usuario_id)
+    if not usuario:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+
+    usuario.hashed_password = hash_password(data.password_nuevo)
+    db.commit()
+    return {"message": "Contraseña reseteada correctamente"}
 
 
 @router.delete("/{usuario_id}")

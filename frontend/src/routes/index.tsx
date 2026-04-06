@@ -7,6 +7,7 @@ import ClientesList from "@/pages/clientes/ClientesList"
 import ClienteDetail from "@/pages/clientes/ClienteDetail"
 import OnboardingWizard from "@/pages/clientes/onboarding/OnboardingWizard"
 import UsuariosList from "@/pages/usuarios/UsuariosList"
+import PlanesList from "@/pages/planes/PlanesList"
 import PublicOnboardingPage from "@/pages/onboarding/PublicOnboardingPage"
 
 function ProtectedRoute({ roles }: { roles?: string[] }) {
@@ -28,6 +29,7 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/planes" element={<PlanesList />} />
             <Route path="/clientes" element={<ClientesList />} />
             <Route path="/clientes/nuevo" element={<OnboardingWizard />} />
             <Route path="/clientes/:id" element={<ClienteDetail />} />
